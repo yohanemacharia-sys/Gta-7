@@ -1,21 +1,77 @@
-MIT License
+from pathlib import Path
 
-Copyright (c) 2027 Bran
+html = r'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>City Legends 7</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18212a;font-family:system-ui,Arial;color:white}
+#game{display:block;width:100vw;height:100vh;touch-action:none}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.panel{background:#101820dd;border:1px solid #ffffff30;border-radius:12px;padding:9px 12px;font-weight:700;text-shadow:0 2px 3px #000}
+#hint{position:fixed;top:65px;left:12px;background:#101820dd;padding:8px 11px;border-radius:10px;font-size:12px;max-width:250px}
+#controls{position:fixed;bottom:16px;left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:none}
+.pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);gap:5px;pointer-events:auto}
+button{border:1px solid #ffffff55;background:#142536cc;color:white;border-radius:13px;font-size:20px;font-weight:800;touch-action:none}
+.pad button{width:52px;height:52px}.actions{display:flex;gap:8px;pointer-events:auto}.actions button{width:70px;height:58px;font-size:12px}
+#start{position:fixed;inset:0;background:linear-gradient(#07131ddd,#07131dbb),radial-gradient(circle at center,#36556a,#07131d);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+#startbox{max-width:430px}h1{font-size:clamp(38px,9vw,68px);line-height:.95;margin:0 0 12px;color:#f8d35c;text-shadow:0 5px 0 #7b4a16}
+#start p{color:#d7e5ef;line-height:1.5}#start button{padding:14px 28px;font-size:18px;background:#e5a928;color:#1b1b1b;border:0}
+.small{font-size:12px;color:#b9c8d4}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="panel">CITY LEGENDS 7</div><div class="panel" id="cash">CASH: $250</div></div>
+<div id="hint">Explore the city. Find the glowing yellow mission marker!</div>
+<div id="controls">
+ <div class="pad">
+  <span></span><button data-key="up">▲</button><span></span>
+  <button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button>
+ </div>
+ <div class="actions"><button id="horn">HORN</button><button id="boost">BOOST</button></div>
+</div>
+<div id="start"><div id="startbox"><h1>CITY<br>LEGENDS 7</h1><p>A new open-city driving adventure.<br>Explore the streets, dodge traffic and complete missions.</p><button id="play">PLAY NOW</button><p class="small">Original fan-made mini game • Not an official GTA game</p></div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,scale=1;function resize(){W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=innerHeight*devicePixelRatio;scale=devicePixelRatio}addEventListener('resize',resize);resize();
+const world={w:2400,h:1800};let player={x:380,y:360,a:0,s:0};let keys={},cash=250,boost=0,mission=false;
+const buildings=[];for(let y=100;y<world.h;y+=270)for(let x=100;x<world.w;x+=330){buildings.push({x,y,w:190+Math.random()*55,h:130+Math.random()*50,c:['#52616b','#655d57','#526b62','#5a6078'][Math.floor(Math.random()*4)]})}
+const cars=Array.from({length:20},(_,i)=>({x:200+Math.random()*2000,y:180+Math.random()*1450,a:Math.random()*6.28,c:['#e4a832','#d64b45','#4388bd','#e2e2df'][i%4]}));
+const people=Array.from({length:24},()=>({x:100+Math.random()*2200,y:100+Math.random()*1600,a:Math.random()*6.28}));
+const marker={x:1900,y:1320};
+function down(k,v){keys[k]=v}
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();down(k,true)};b.onpointerup=b.onpointerleave=()=>down(k,false)});
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(k.startsWith('arrow'))k=k.slice(5);down(k,true)});addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(k.startsWith('arrow'))k=k.slice(5);down(k,false)});
+document.getElementById('boost').onpointerdown=()=>boost=90;document.getElementById('horn').onclick=()=>{document.getElementById('hint').textContent='BEEP BEEP! Keep exploring the city.'};
+document.getElementById('play').onclick=()=>document.getElementById('start').style.display='none';
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function draw(){
+ let dt=1;let accel=(keys.up?0.17:0)-(keys.down?0.12:0);player.s+=accel;player.s*=.985;player.s=Math.max(-3,Math.min(boost>0?8:5,player.s));if(boost>0)boost--;
+ if(Math.abs(player.s)>.1){player.a+=(keys.left?-.045:0)+(keys.right?.045:0);player.x+=Math.cos(player.a)*player.s;player.y+=Math.sin(player.a)*player.s}
+ player.x=Math.max(25,Math.min(world.w-25,player.x));player.y=Math.max(25,Math.min(world.h-25,player.y));
+ let camX=player.x-W/scale/2,camY=player.y-H/scale/2;camX=Math.max(0,Math.min(world.w-W/scale,camX));camY=Math.max(0,Math.min(world.h-H/scale,camY));
+ ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,W/scale,H/scale);ctx.save();ctx.translate(-camX,-camY);
+ rect(0,0,world.w,world.h,'#34483e');
+ // street grid
+ for(let x=0;x<world.w;x+=330){rect(x-55,0,110,world.h,'#343a40');rect(x-2,0,4,world.h,'#d6c58a')}
+ for(let y=0;y<world.h;y+=270){rect(0,y-55,world.w,110,'#343a40');rect(0,y-2,world.w,4,'#d6c58a')}
+ buildings.forEach(b=>{rect(b.x+7,b.y+9,b.w,b.h,'#1d2828');rect(b.x,b.y,b.w,b.h,b.c);rect(b.x+12,b.y+12,b.w-24,12,'#aab7b455');for(let xx=b.x+20;xx<b.x+b.w-10;xx+=42)rect(xx,b.y+35,18,22,'#9cc5d0')});
+ // park
+ rect(1050,750,260,210,'#507d4e');for(let i=0;i<12;i++){ctx.fillStyle='#244d35';ctx.beginPath();ctx.arc(1070+(i%4)*65,770+Math.floor(i/4)*65,15,0,7);ctx.fill()}
+ cars.forEach(c=>{ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.a);rect(-18,-10,36,20,c.c);rect(-8,-8,15,16,'#b9d5dc');ctx.restore()});
+ people.forEach(p=>{ctx.fillStyle='#f1c49b';ctx.beginPath();ctx.arc(p.x,p.y,6,0,7);ctx.fill();rect(p.x-4,p.y+5,8,10,'#e7e7e7')});
+ ctx.strokeStyle='#ffe36a';ctx.lineWidth=5;ctx.beginPath();ctx.arc(marker.x,marker.y,34+Math.sin(Date.now()/180)*5,0,7);ctx.stroke();
+ ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.a);rect(-20,-12,40,24,'#e7a72d');rect(-7,-10,17,20,'#b9e1e8');rect(-19,-14,9,5,'#fff');rect(10,-14,9,5,'#fff');ctx.restore();
+ ctx.restore();
+ let dist=Math.hypot(player.x-marker.x,player.y-marker.y);if(dist<65&&!mission){mission=true;cash+=500;document.getElementById('cash').textContent='CASH: $'+cash;document.getElementById('hint').textContent='MISSION COMPLETE! +$500. Explore some more!'}
+ requestAnimationFrame(draw)
+}draw();
+</script>
+</body></html>'''
+path = Path("/mnt/data/city_legends_7.html")
+path.write_text(html, encoding="utf-8")
+print(f"Created {path} ({path.stat().st_size} bytes)")
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
