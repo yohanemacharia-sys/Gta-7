@@ -75,3 +75,8 @@ path = Path("/mnt/data/city_legends_7.html")
 path.write_text(html, encoding="utf-8")
 print(f"Created {path} ({path.stat().st_size} bytes)")
 
+num1 = float(input("Enter first number: "))
+num2 = float(input("Enter second number: "))
+
+print("Sum:", num1 + num2)
+print("Product:", num1 * num2)
